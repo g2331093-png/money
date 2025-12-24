@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人生投資すごろく - 統計機能付き</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 1600px;
+            width: 100%;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header h1 {
+            font-size: 42px;
+            margin: 0 0 8px 0;
+            font-weight: 900;
+            text-shadow: 3px 3px 8px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 18px;
+            margin: 0;
+            opacity: 0.95;
+            font-weight: 500;
+        }
+
+        .game-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .game-board {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .board-container {
+            background: linear-gradient(135deg, #FFF8DC 0%, #FFFFE0 100%);
+            border-radius: 16px;
+            padding: 20px;
+            border: 4px solid #FFD700;
+            min-height: 450px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .board-title {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: #FF6B6B;
+            margin-bottom: 20px;
+        }
+
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 10px;
+            min-height: 350px;
+            position: relative;
+        }
+
+        .board-space {
+            aspect-ratio: 1;
+            border: 2px solid #FF6B6B;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            padding: 6px;
+            background: white;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .board-space.start {
+            background: linear-gradient(135deg, #4ECDC4, #44A08D);
+            color: white;
+            font-weight: 800;
+            font-size: 12px;
+        }
+
+        .board-space.goal {
+            background: linear-gradient(135deg, #FFE66D, #FF6B6B);
+            color: white;
+            font-weight: 800;
+            font-size: 12px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .board-space.event-positive {
+            background: linear-gradient(135deg, #4ECDC4, #00D9FF);
+            color: white;
+            font-weight: 700;
+        }
+
+        .board-space.event-negative {
+            background: linear-gradient(135deg, #FF6B6B, #FF4757);
+            color: white;
+            font-weight: 700;
+        }
+
+        .board-space.choice {
+            background: linear-gradient(135deg, #FFA500, #FFD700);
+            color: white;
+            font-weight: 700;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .player-piece {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            border: 2px solid white;
+            z-index: 10;
+            transition: all 0.8s ease-out;
+        }
+
+        .side-panel {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-height: 900px;
+            overflow-y: auto;
+        }
+
+        .dice-section {
+            background: linear-gradient(135deg, #FF6B6B, #FFE66D);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            color: white;
+        }
+
+        .dice-display {
+            font-size: 56px;
+            margin: 12px 0;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: dice-spin 0.6s ease-out;
+        }
+
+        @keyframes dice-spin {
+            0% { transform: rotateX(0deg) rotateY(0deg) scale(0.8); }
+            50% { transform: rotateX(360deg) rotateY(360deg) scale(1.2); }
+            100% { transform: rotateX(0deg) rotateY(0deg) scale(1); }
+        }
+
+        .dice-label {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .dice-result {
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 8px;
+            background: rgba(255,255,255,0.2);
+            padding: 6px;
+            border-radius: 6px;
+        }
+
+        .btn-dice {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #FF6B6B, #FFE66D);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.35);
+            transition: all 0.3s ease;
+            margin-top: 12px;
+        }
+
+        .btn-dice:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.45);
+        }
+
+        .btn-dice:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .player-status {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            font-size: 12px;
+        }
+
+        .player-item {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .player-item:last-child {
+            border-bottom: none;
+        }
+
+        .player-name {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+
+        .player-money {
+            color: #FF6B6B;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .event-log {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 12px;
+            min-height: 80px;
+            max-height: 120px;
+            overflow-y: auto;
+            font-size: 11px;
+            color: #333;
+        }
+
+        .log-entry {
+            margin-bottom: 6px;
+            padding: 4px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 4px;
+            border-left: 3px solid #ffc107;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .control-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"], input[type="number"], select {
+            padding: 10px 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .player-form {
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 16px;
+            border: 2px solid #eee;
+            margin-bottom: 16px;
+        }
+
+        .player-inputs {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+            align-items: end;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #FF6B6B, #FFE66D);
+            color: white;
+            flex: 1;
+            min-width: 150px;
+            font-size: 16px;
+            box-shadow: 0 6px 16px rgba(255, 107, 107, 0.35);
+        }
+
+        .btn-play:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 24px rgba(255, 107, 107, 0.45);
+        }
+
+        .btn-reset {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-reset:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-replay {
+            background: linear-gradient(135deg, #4ECDC4, #44A08D);
+            color: white;
+            width: 100%;
+            min-width: 100%;
+            font-size: 16px;
+            box-shadow: 0 6px 16px rgba(78, 205, 196, 0.35);
+            margin-top: 16px;
+        }
+
+        .btn-replay:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 24px rgba(78, 205, 196, 0.45);
+        }
+
+        .results {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .results h2 {
+            color: #FF6B6B;
+            font-size: 22px;
+            margin: 0 0 16px 0;
+        }
+
+        .result-item {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 4px solid #FF6B6B;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .result-item.top {
+            background: linear-gradient(135deg, rgba(255, 230, 109, 0.3), rgba(255, 107, 107, 0.2));
+            border-left-color: #FFE66D;
+        }
+
+        .stats-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            padding: 20px;
+            color: white;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .stats-panel.active {
+            display: block;
+        }
+
+        .stats-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.15);
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .stat-detail {
+            font-size: 11px;
+            opacity: 0.8;
+            margin-top: 4px;
+        }
+
+        .strategy-stats {
+            background: rgba(255,255,255,0.15);
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .strategy-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            font-size: 12px;
+        }
+
+        .strategy-item:last-child {
+            border-bottom: none;
+        }
+
+        .strategy-bar {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            margin: 0 8px;
+            overflow: hidden;
+        }
+
+        .strategy-bar-fill {
+            height: 100%;
+            background: #FFE66D;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .game-history {
+            background: rgba(255,255,255,0.15);
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.3);
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 11px;
+        }
+
+        .history-item {
+            padding: 6px;
+            margin-bottom: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            border-left: 3px solid #FFE66D;
+        }
+
+        @media (max-width: 1024px) {
+            .game-wrapper {
+                grid-template-columns: 1fr;
+            }
+            .board-grid {
+                grid-template-columns: repeat(6, 1fr);
+            }
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🎲 人生投資すごろく 🎲</h1>
+        <p>⭐ サイコロを振ってコマを進める！複利で大逆転 NISA Edition ⭐</p>
+    </header>
+
+    <div class="game-wrapper">
+        <div class="game-board">
+            <div class="board-container">
+                <div class="board-title">🏁 人生ゲームボード（30マス）🏁</div>
+                <div class="board-grid" id="boardGrid"></div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="dice-section">
+                <div class="dice-label">🎲 サイコロ</div>
+                <div class="dice-display" id="diceDisplay">🎲</div>
+                <div class="dice-result" id="diceResult">-</div>
+                <button class="btn-dice" id="diceBtnMain" onclick="rollDice()">振る！</button>
+            </div>
+
+            <div class="player-status" id="playerStatus">
+                <div style="color: #999; text-align: center; padding: 20px;">ゲーム開始を待機中...</div>
+            </div>
+
+            <div style="flex: 1;">
+                <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">📋 最新イベント</div>
+                <div class="event-log" id="eventLog">
+                    <div class="log-entry">ゲーム開始待機中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="control-row">
+            <div class="control-item">
+                <label>📅 プレイ人数</label>
+                <input type="number" id="numPlayers" value="2" min="1" max="6">
+            </div>
+            <div class="control-item">
+                <label>💰 初期資金</label>
+                <input type="number" id="startingMoney" value="100000" step="10000">
+            </div>
+            <div class="control-item">
+                <label>📈 年間収入</label>
+                <input type="number" id="annualIncome" value="2400000" step="100000">
+            </div>
+        </div>
+
+        <div class="player-form">
+            <label style="display: block; margin-bottom: 12px; font-weight: 700;">👥 プレイヤー名と投資戦略を設定</label>
+            <div id="playerInputs"></div>
+            <div class="button-group">
+                <button class="btn-reset" onclick="updatePlayerCount()">プレイヤー更新</button>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-play" onclick="startGame()">🚀 ゲーム開始！</button>
+            <button class="btn-reset" onclick="resetGame()">リセット</button>
+        </div>
+    </div>
+
+    <div class="stats-panel" id="statsPanel">
+        <div class="stats-title">📊 複数ゲーム統計ダッシュボード</div>
+        
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-label">🎮 総ゲーム数</div>
+                <div class="stat-value" id="totalGames">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">💰 平均最終資産</div>
+                <div class="stat-value" id="avgAsset">0</div>
+                <div class="stat-detail" id="avgAssetDetail">万円</div>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">📈 投資戦略別勝率</div>
+            <div class="strategy-stats" id="strategyList"></div>
+        </div>
+
+        <div>
+            <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">🎖️ プレイヤー成績</div>
+            <div class="strategy-stats" id="playerStats"></div>
+        </div>
+
+        <div style="margin-top: 16px;">
+            <div style="font-weight: 700; font-size: 13px; margin-bottom: 8px;">📋 最近のゲーム結果</div>
+            <div class="game-history" id="gameHistory"></div>
+        </div>
+    </div>
+
+    <div class="results" id="results">
+        <h2>🏆 最終結果ランキング 🏆</h2>
+        <div id="resultsList"></div>
+        <button class="btn-replay" onclick="prepareReplay()">🔄 もう一度プレイ</button>
+    </div>
+</div>
+
+<script>
+const SPACES = 30;
+const EVENTS = {
+    3: { name: '💰給与UP', effect: 200000, type: 'positive' },
+    5: { name: '📚スキル習得', effect: 300000, type: 'positive' },
+    7: { name: '🎁ボーナス', effect: 250000, type: 'positive' },
+    9: { name: '💎昇進成功', effect: 350000, type: 'positive' },
+    12: { name: '📈投資成功', effect: 400000, type: 'positive' },
+    14: { name: '🏠家購入', effect: 500000, type: 'positive' },
+    16: { name: '✨繁盛', effect: 600000, type: 'positive' },
+    19: { name: '🌟大成功', effect: 800000, type: 'positive' },
+    4: { name: '📉株暴落', effect: -300000, type: 'negative' },
+    6: { name: '😱リストラ危機', effect: -200000, type: 'negative' },
+    8: { name: '⚠️給与DOWN', effect: -150000, type: 'negative' },
+    11: { name: '💔投資失敗', effect: -250000, type: 'negative' },
+    13: { name: '🔴医療費', effect: -180000, type: 'negative' },
+    15: { name: '😭失業難', effect: -220000, type: 'negative' },
+    18: { name: '⛈️危機', effect: -400000, type: 'negative' },
+    20: { name: '📊崩壊', effect: -350000, type: 'negative' }
+};
+
+const CHALLENGE_CARDS = [
+    { text: '宝くじで当選！', effect: 1000000 },
+    { text: 'ボーナス月間！', effect: 500000 },
+    { text: '大きな出費', effect: -300000 },
+    { text: '思わぬ臨時収入', effect: 600000 }
+];
+
+let globalStats = {
+    games: [],
+    playerRecords: {}
+};
+
+let gameState = {
+    players: [],
+    currentPlayer: 0,
+    gameActive: false,
+    lastDice: 0,
+    gameNumber: 0
+};
+
+function generateBoard() {
+    const grid = document.getElementById('boardGrid');
+    grid.innerHTML = '';
+    
+    for (let i = 0; i < SPACES; i++) {
+        const space = document.createElement('div');
+        space.className = 'board-space';
+        space.id = `space-${i}`;
+        
+        if (i === 0) {
+            space.classList.add('start');
+            space.textContent = '🎬START\n18歳';
+        } else if (i === SPACES - 1) {
+            space.classList.add('goal');
+            space.textContent = '🏆GOAL\n60歳';
+        } else if (EVENTS[i]) {
+            space.classList.add(EVENTS[i].type === 'positive' ? 'event-positive' : 'event-negative');
+            space.textContent = EVENTS[i].name.split(' ')[0] + '\n' + (i + 1) + '年';
+        } else {
+            space.textContent = (i + 1) + '年目';
+        }
+        
+        grid.appendChild(space);
+    }
+}
+
+function updatePlayerCount() {
+    const num = parseInt(document.getElementById('numPlayers').value) || 1;
+    const container = document.getElementById('playerInputs');
+    container.innerHTML = '';
+    const emojis = ['🔴', '🔵', '🟢', '🟡', '🟣', '🟠'];
+    
+    for (let i = 0; i < num; i++) {
+        const div = document.createElement('div');
+        div.className = 'player-inputs';
+        div.innerHTML = `
+            <input type="text" placeholder="プレイヤー${i+1}" id="player${i}_name" value="プレイヤー${i+1}">
+            <select id="player${i}_strategy">
+                <option value="70">NISA派(70%)</option>
+                <option value="50">バランス(50%)</option>
+                <option value="30">浪費派(30%)</option>
+                <option value="10">極浪費(10%)</option>
+            </select>
+            <input type="number" placeholder="調整%" id="player${i}_bonus" value="0" min="-30" max="30">
+        `;
+        container.appendChild(div);
+    }
+}
+
+function startGame() {
+    const num = parseInt(document.getElementById('numPlayers').value) || 1;
+    const startMoney = parseInt(document.getElementById('startingMoney').value) || 100000;
+    const annualIncome = parseInt(document.getElementById('annualIncome').value) || 2400000;
+    
+    gameState.players = [];
+    gameState.currentPlayer = 0;
+    gameState.gameActive = true;
+    gameState.gameNumber++;
+    
+    const emojis = ['🔴', '🔵', '🟢', '🟡', '🟣', '🟠'];
+    
+    for (let i = 0; i < num; i++) {
+        const name = document.getElementById(`player${i}_name`).value || `プレイヤー${i+1}`;
+        const baseStrategy = parseInt(document.getElementById(`player${i}_strategy`).value);
+        const bonus = parseInt(document.getElementById(`player${i}_bonus`).value) || 0;
+        const investRate = Math.max(0, Math.min(100, baseStrategy + bonus));
+        
+        gameState.players.push({
+            name,
+            emoji: emojis[i],
+            assets: startMoney,
+            position: 0,
+            investRate,
+            baseStrategy,
+            bonus,
+            annualIncome
+        });
+    }
+    
+    updatePlayerDisplay();
+    document.getElementById('diceBtnMain').disabled = false;
+    clearEventLog();
+    addEventLog('ゲーム開始！' + gameState.players[0].emoji + gameState.players[0].name + 'のターンです');
+}
+
+function rollDice() {
+    if (!gameState.gameActive) return;
+    
+    const dice = Math.floor(Math.random() * 6) + 1;
+    gameState.lastDice = dice;
+    const diceDisplay = document.getElementById('diceDisplay');
+    const diceResult = document.getElementById('diceResult');
+    
+    diceDisplay.textContent = ['🎲', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣'][dice];
+    diceResult.textContent = '出目: ' + dice;
+    
+    setTimeout(() => movePlayer(dice), 1000);
+}
+
+function movePlayer(steps) {
+    const player = gameState.players[gameState.currentPlayer];
+    player.position = Math.min(SPACES - 1, player.position + steps);
+    
+    const spaces = document.querySelectorAll('.board-space');
+    spaces.forEach(sp => {
+        const pieces = sp.querySelectorAll('.player-piece');
+        pieces.forEach(p => {
+            if (p.textContent === player.emoji) p.remove();
+        });
+    });
+    
+    const targetSpace = document.getElementById(`space-${player.position}`);
+    const piece = document.createElement('div');
+    piece.className = 'player-piece';
+    piece.textContent = player.emoji;
+    piece.style.background = ['#ff4444', '#4499ff', '#44ff44', '#ffdd44', '#ff44ff', '#ff8844'][gameState.currentPlayer];
+    targetSpace.appendChild(piece);
+    
+    addEventLog(`${player.emoji} ${player.name}が${steps}進んで${player.position + 1}年目に到達！`);
+    
+    if (Math.random() < 0.15) {
+        const card = CHALLENGE_CARDS[Math.floor(Math.random() * CHALLENGE_CARDS.length)];
+        player.assets += card.effect;
+        addEventLog(`🎴 ${card.text} → ${card.effect > 0 ? '+' : ''}${card.effect.toLocaleString()}円`);
+    }
+    
+    if (EVENTS[player.position]) {
+        const event = EVENTS[player.position];
+        player.assets += event.effect;
+        addEventLog(`⚡ ${event.name} → ${event.effect > 0 ? '+' : ''}${event.effect.toLocaleString()}円`);
+    }
+    
+    const ageBonus = player.position > 20 ? 1.06 : (player.position > 10 ? 1.05 : 1.04);
+    const annualInvest = player.annualIncome * player.investRate / 100;
+    player.assets += annualInvest * ageBonus;
+    player.assets = Math.max(0, player.assets);
+    
+    if (player.position >= SPACES - 1) {
+        addEventLog(`🏆 ${player.emoji}${player.name}がゴール！`);
+        gameState.gameActive = false;
+        document.getElementById('diceBtnMain').disabled = true;
+        setTimeout(showResults, 1500);
+    } else {
+        gameState.currentPlayer = (gameState.currentPlayer + 1) % gameState.players.length;
+        updatePlayerDisplay();
+        addEventLog(`次は${gameState.players[gameState.currentPlayer].emoji}${gameState.players[gameState.currentPlayer].name}のターン`);
+    }
+}
+
+function updatePlayerDisplay() {
+    const statusDiv = document.getElementById('playerStatus');
+    statusDiv.innerHTML = gameState.players.map((p, idx) => `
+        <div class="player-item" style="${idx === gameState.currentPlayer ? 'background: #fff3cd; border-radius: 6px;' : ''}">
+            <div class="player-name">
+                <span>${p.emoji}</span>
+                <span>${p.name}</span>
+                ${idx === gameState.currentPlayer ? '<span style="color: #FFE66D; font-weight: 700;">←NOW</span>' : ''}
+            </div>
+            <div class="player-money">💰 ${Math.floor(p.assets).toLocaleString()}円</div>
+            <div style="font-size: 11px; color: #666;">📍 ${p.position + 1}年目</div>
+        </div>
+    `).join('');
+}
+
+function addEventLog(message) {
+    const log = document.getElementById('eventLog');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.textContent = message;
+    log.insertBefore(entry, log.firstChild);
+    if (log.children.length > 10) log.removeChild(log.lastChild);
+}
+
+function clearEventLog() {
+    document.getElementById('eventLog').innerHTML = '';
+}
+
+function showResults() {
+    const sorted = [...gameState.players].sort((a, b) => b.assets - a.assets);
+    const winner = sorted[0];
+    const resultsList = document.getElementById('resultsList');
+    resultsList.innerHTML = sorted.map((p, idx) => {
+        const rank = ['🥇', '🥈', '🥉', '🎖️'][idx] || '🎖️';
+        const growth = ((p.assets - parseInt(document.getElementById('startingMoney').value)) / parseInt(document.getElementById('startingMoney').value) * 100).toFixed(0);
+        return `
+            <div class="result-item ${idx === 0 ? 'top' : ''}">
+                <div style="font-size: 16px;">
+                    ${rank} <strong>${p.emoji} ${p.name}</strong><br>
+                    <span style="color: #FF6B6B; font-size: 18px;">${Math.floor(p.assets).toLocaleString()}円</span>
+                </div>
+                <div style="font-size: 12px; color: #666; margin-top: 4px;">
+                    成長率: +${growth}% | 戦略: ${p.baseStrategy}% (${p.bonus > 0 ? '+' : ''}${p.bonus}% 調整)
+                </div>
+            </div>
+        `;
+    }).join('');
+    document.getElementById('results').classList.add('active');
+    
+    // 統計に記録
+    recordGameResult(winner);
+    updateStats();
+}
+
+function recordGameResult(winner) {
+    const gameResult = {
+        gameNumber: gameState.gameNumber,
+        winner: winner.name,
+        winnerEmoji: winner.emoji,
+        asset: winner.assets,
+        strategy: winner.baseStrategy,
+        date: new Date().toLocaleTimeString('ja-JP')
+    };
+    
+    globalStats.games.push(gameResult);
+    
+    gameState.players.forEach(player => {
+        if (!globalStats.playerRecords[player.name]) {
+            globalStats.playerRecords[player.name] = {
+                name: player.name,
+                emoji: player.emoji,
+                wins: 0,
+                totalAsset: 0,
+                gameCount: 0,
+                strategies: {}
+            };
+        }
+        
+        const record = globalStats.playerRecords[player.name];
+        record.totalAsset += player.assets;
+        record.gameCount++;
+        
+        if (player === winner) record.wins++;
+        
+        const strategyKey = player.baseStrategy + '%';
+        if (!record.strategies[strategyKey]) {
+            record.strategies[strategyKey] = { count: 0, wins: 0 };
+        }
+        record.strategies[strategyKey].count++;
+        if (player === winner) record.strategies[strategyKey].wins++;
+    });
+}
+
+function updateStats() {
+    document.getElementById('statsPanel').classList.add('active');
+    
+    const totalGames = globalStats.games.length;
+    document.getElementById('totalGames').textContent = totalGames;
+    
+    const avgAsset = totalGames > 0 ? Math.floor(globalStats.games.reduce((sum, g) => sum + g.asset, 0) / totalGames / 10000) : 0;
+    document.getElementById('avgAsset').textContent = avgAsset;
+    
+    // 戦略別勝率
+    const strategyWins = {};
+    const strategyTotals = {};
+    globalStats.games.forEach(game => {
+        const strategy = game.strategy + '%';
+        if (!strategyWins[strategy]) {
+            strategyWins[strategy] = 0;
+            strategyTotals[strategy] = 0;
+        }
+        strategyWins[strategy]++;
+    });
+    
+    gameState.players.forEach(p => {
+        const strategy = p.baseStrategy + '%';
+        if (!strategyTotals[strategy]) strategyTotals[strategy] = 0;
+        strategyTotals[strategy]++;
+    });
+    
+    const strategyList = document.getElementById('strategyList');
+    strategyList.innerHTML = '';
+    
+    const strategies = ['70%', '50%', '30%', '10%'];
+    const labels = ['NISA派(70%)', 'バランス(50%)', '浪費派(30%)', '極浪費(10%)'];
+    
+    strategies.forEach((s, idx) => {
+        const wins = strategyWins[s] || 0;
+        const total = totalGames;
+        const rate = total > 0 ? (wins / total * 100).toFixed(1) : 0;
+        
+        const html = `
+            <div class="strategy-item">
+                <span>${labels[idx]}</span>
+                <div class="strategy-bar">
+                    <div class="strategy-bar-fill" style="width: ${rate}%;"></div>
+                </div>
+                <span style="min-width: 50px; text-align: right;">${rate}% (${wins}/${total})</span>
+            </div>
+        `;
+        strategyList.innerHTML += html;
+    });
+    
+    // プレイヤー成績
+    const playerStats = document.getElementById('playerStats');
+    playerStats.innerHTML = '';
+    const sortedPlayers = Object.values(globalStats.playerRecords).sort((a, b) => b.wins - a.wins);
+    
+    sortedPlayers.forEach(player => {
+        const winRate = player.gameCount > 0 ? (player.wins / player.gameCount * 100).toFixed(1) : 0;
+        const avgAsset = player.gameCount > 0 ? Math.floor(player.totalAsset / player.gameCount / 10000) : 0;
+        
+        const html = `
+            <div class="strategy-item">
+                <span>${player.emoji} ${player.name}</span>
+                <div class="strategy-bar">
+                    <div class="strategy-bar-fill" style="width: ${winRate}%;"></div>
+                </div>
+                <span style="min-width: 70px; text-align: right;">${player.wins}勝/${player.gameCount}試 (${avgAsset}万)</span>
+            </div>
+        `;
+        playerStats.innerHTML += html;
+    });
+    
+    // ゲーム履歴
+    const gameHistory = document.getElementById('gameHistory');
+    gameHistory.innerHTML = '';
+    [...globalStats.games].reverse().slice(0, 10).forEach(game => {
+        const html = `
+            <div class="history-item">
+                🎮ゲーム${game.gameNumber}: ${game.winnerEmoji}${game.winner}が勝利！(${Math.floor(game.asset/10000)}万円)
+            </div>
+        `;
+        gameHistory.innerHTML += html;
+    });
+}
+
+function prepareReplay() {
+    document.getElementById('results').classList.remove('active');
+    document.getElementById('boardGrid').innerHTML = '';
+    generateBoard();
+    startGame();
+}
+
+function resetGame() {
+    document.getElementById('results').classList.remove('active');
+    document.getElementById('statsPanel').classList.remove('active');
+    gameState = { players: [], currentPlayer: 0, gameActive: false, lastDice: 0, gameNumber: 0 };
+    globalStats = { games: [], playerRecords: {} };
+    document.getElementById('boardGrid').innerHTML = '';
+    generateBoard();
+}
+
+window.addEventListener('load', () => {
+    generateBoard();
+    updatePlayerCount();
+});
+</script>
+</body>
+</html>
